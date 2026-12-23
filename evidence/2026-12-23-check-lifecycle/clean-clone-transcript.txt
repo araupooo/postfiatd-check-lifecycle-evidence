@@ -1,0 +1,32 @@
+LOCAL-COPY TRANSCRIPT (not a clean clone; genuine clean-clone check runs in CI)
+Evidence dir: evidence/2026-12-23-check-lifecycle
+$ python3 harness/model.py > logs/harness.json 2> logs/harness.log; echo exit=$?
+exit=0
+HARNESS PASS: 38/38 cases passed
+$ python3 harness/model.py (rerun) && diff logs/harness.json rerun.json && diff logs/harness.log rerun.log
+LOGS_MATCH
+$ git -C <pinned-checkout> rev-parse HEAD
+0085a1ff885d6a446369cf73a4430f75af22be55
+$ grep -n ttCHECK_CREATE include/xrpl/protocol/detail/transactions.macro
+248:TRANSACTION(ttCHECK_CREATE, 16, CheckCreate,
+$ grep -n CashCheck::preclaim src/xrpld/app/tx/detail/CashCheck.cpp
+69:CashCheck::preclaim(PreclaimContext const& ctx)
+$ grep -n hasExpired src/libxrpl/ledger/View.cpp
+175:hasExpired(ReadView const& view, std::optional<std::uint32_t> const& exp)
+$ sha256sum -c MANIFEST.sha256 (6 files, transcript itself excluded)
+REPORT.md: OK
+INDEX.md: OK
+harness/model.py: OK
+scripts/verify-upstream-pin.sh: OK
+logs/harness.json: OK
+logs/harness.log: OK
+$ cp -r evidence /tmp/tamper && printf X >> /tmp/tamper/REPORT.md && sha256sum -c MANIFEST.sha256 (tampered copy)
+REPORT.md: FAILED
+INDEX.md: OK
+harness/model.py: OK
+scripts/verify-upstream-pin.sh: OK
+logs/harness.json: OK
+logs/harness.log: OK
+sha256sum: WARNING: 1 computed checksum did NOT match
+tamper_exit=1
+Note: final MANIFEST.sha256 in this directory covers 7 files including this transcript; the 6-file check above excludes the transcript itself to avoid self-reference.
